@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>전설 카드</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+  <!-- Pretendard 폰트 추가 -->
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Pretendard', sans-serif;
+      background: #f9f9f9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    #canvas-wrapper {
+      position: relative;
+      overflow: visible;
+    }
+
+    canvas {
+      border: 1px solid #ccc;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    input, button {
+      font-size: 16px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+
+    #textInput {
+      width: 300px;
+    }
+  </style>
+</head>
+<body>
+  <h2>나도 전설 카드의 주인공?</h2>
+
+  <input type="file" id="upload" accept="image/*"><br><br>
+  <input type="text" id="textInput" placeholder="카드에 넣을 문구를 입력하세요"><br>
+  <button id="addText">텍스트 추가</button><br><br>
+
+  <div id="canvas-wrapper">
+    <canvas id="canvas" width="1000" height="600"></canvas>
+  </div><br>
+
+  <button id="save">이미지 저장</button>
+
+  <script>
+    const canvas = new fabric.Canvas('canvas', {
+      preserveObjectStacking: true
+    });
+
+    const FRAME_WIDTH = 224;
+    const FRAME_HEIGHT = 311;
+    const CANVAS_WIDTH = 1000;
+    const CANVAS_HEIGHT = 600;
+
+    let frameImg;
+
+    // 액자 이미지 추가
+    fabric.Image.fromURL("https://i.postimg.cc/3NWhXV0v/card.png", function(img) {
+      frameImg = img;
+      img.set({
+        left: (CANVAS_WIDTH - FRAME_WIDTH) / 2,
+        top: (CANVAS_HEIGHT - FRAME_HEIGHT) / 2,
+        selectable: false,
+        evented: false
+      });
+      canvas.add(img);
+      img.moveTo(canvas.getObjects().length - 1);
+    }, { crossOrigin: 'anonymous' });
+
+    // 이미지 업로드 처리
+    document.getElementById('upload').addEventListener('change', function(e) {
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        fabric.Image.fromURL(event.target.result, function(img) {
+          img.set({
+            left: 100,
+            top: 100,
+            scaleX: 0.5,
+            scaleY: 0.5,
+            objectCaching: false,
+            padding: 20,
+            cornerSize: 12,
+            cornerStyle: 'circle',
+            cornerColor: 'blue',
+            transparentCorners: false,
+            hasControls: true,
+            hasBorders: true
+          });
+          canvas.add(img);
+          canvas.setActiveObject(img);
+
+          if (frameImg) {
+            frameImg.moveTo(canvas.getObjects().length - 1);
+            canvas.renderAll();
+          }
+        }, { crossOrigin: 'anonymous' });
+      };
+      reader.readAsDataURL(e.target.files[0]);
+    });
+
+    // 텍스트 추가 기능
+    document.getElementById('addText').addEventListener('click', function() {
+      const textValue = document.getElementById('textInput').value.trim();
+      if (!textValue) return;
+
+      const text = new fabric.Textbox(textValue, {
+        left: canvas.getWidth() / 2,
+        top: canvas.getHeight() / 2 - 112,
+  width: 224,
+        originX: 'center',
+        originY: 'center',
+        fontSize: 25,
+        fill: '#f89202',
+        fontFamily: 'Pretendard',
+fontWeight: 'bold',
+        textAlign: 'center',
+        selectable: true,
+        editable: true,
+shadow: {
+    color: '#000000',
+    blur: 20,
+    offsetX: 0,
+    offsetY: 0
+  }
+      });
+
+      canvas.add(text);
+      canvas.setActiveObject(text);
+    });
+
+    // 저장 버튼 클릭 시 중앙 기준으로 액자 영역만 저장
+    document.getElementById('save').addEventListener('click', function() {
+      canvas.discardActiveObject();
+      canvas.renderAll();
+
+      const left = (canvas.getWidth() - FRAME_WIDTH) / 2;
+      const top = (canvas.getHeight() - FRAME_HEIGHT) / 2;
+
+      const dataURL = canvas.toDataURL({
+        format: 'png',
+        quality: 1.0,
+        left: left,
+        top: top,
+        width: FRAME_WIDTH,
+        height: FRAME_HEIGHT
+      });
+
+      const link = document.createElement('a');
+      link.download = 'framed-image.png';
+      link.href = dataURL;
+      link.click();
+    });
+  </script>
+</body>
+</html>
